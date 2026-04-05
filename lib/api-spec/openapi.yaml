@@ -3,20 +3,30 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Global Gig Payment System API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: wallet
+    description: Wallet operations
+  - name: transactions
+    description: Transaction operations
+  - name: identity
+    description: Identity verification
+  - name: rates
+    description: Exchange rates
+  - name: dashboard
+    description: Dashboard summary
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +34,125 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /wallet:
+    get:
+      operationId: getWallet
+      tags: [wallet]
+      summary: Get wallet balances
+      responses:
+        "200":
+          description: Wallet balances
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Wallet"
+
+  /transfer:
+    post:
+      operationId: createTransfer
+      tags: [transactions]
+      summary: Send a payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransferRequest"
+      responses:
+        "201":
+          description: Transfer created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+
+  /transactions:
+    get:
+      operationId: listTransactions
+      tags: [transactions]
+      summary: List all transactions
+      responses:
+        "200":
+          description: List of transactions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Transaction"
+
+  /rates:
+    get:
+      operationId: getExchangeRates
+      tags: [rates]
+      summary: Get current exchange rates (USD base)
+      responses:
+        "200":
+          description: Exchange rates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExchangeRates"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get dashboard summary stats
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/earnings:
+    get:
+      operationId: getEarningsHistory
+      tags: [dashboard]
+      summary: Get monthly earnings history
+      responses:
+        "200":
+          description: Earnings over time
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EarningsPoint"
+
+  /identity:
+    get:
+      operationId: getIdentityStatus
+      tags: [identity]
+      summary: Get identity verification status
+      responses:
+        "200":
+          description: Identity status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityStatus"
+    post:
+      operationId: submitIdentity
+      tags: [identity]
+      summary: Submit identity for verification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IdentitySubmission"
+      responses:
+        "200":
+          description: Updated identity status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityStatus"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +163,190 @@ components:
       required:
         - status
 
+    Wallet:
+      type: object
+      properties:
+        userId:
+          type: string
+        balances:
+          type: object
+          properties:
+            USD:
+              type: number
+            INR:
+              type: number
+            EUR:
+              type: number
+          required: [USD, INR, EUR]
+        totalEarningsUsd:
+          type: number
+        savedVsTraditionalUsd:
+          type: number
+      required:
+        - userId
+        - balances
+        - totalEarningsUsd
+        - savedVsTraditionalUsd
+
+    Transaction:
+      type: object
+      properties:
+        id:
+          type: string
+        fromAddress:
+          type: string
+        toAddress:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        convertedAmount:
+          type: number
+        convertedCurrency:
+          type: string
+        fee:
+          type: number
+        status:
+          type: string
+          enum: [pending, completed, failed]
+        timestamp:
+          type: string
+          format: date-time
+      required:
+        - id
+        - fromAddress
+        - toAddress
+        - amount
+        - currency
+        - convertedAmount
+        - convertedCurrency
+        - fee
+        - status
+        - timestamp
+
+    TransferRequest:
+      type: object
+      properties:
+        toAddress:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        toCurrency:
+          type: string
+      required:
+        - toAddress
+        - amount
+        - currency
+        - toCurrency
+
+    ExchangeRates:
+      type: object
+      properties:
+        base:
+          type: string
+        rates:
+          type: object
+          properties:
+            INR:
+              type: number
+            EUR:
+              type: number
+            GBP:
+              type: number
+            JPY:
+              type: number
+            AUD:
+              type: number
+          required: [INR, EUR, GBP, JPY, AUD]
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - base
+        - rates
+        - updatedAt
+
+    DashboardSummary:
+      type: object
+      properties:
+        totalEarningsUsd:
+          type: number
+        savedVsTraditionalUsd:
+          type: number
+        completedTransactions:
+          type: integer
+        pendingTransactions:
+          type: integer
+        avgFeePercent:
+          type: number
+        traditionalFeePercent:
+          type: number
+        walletBalances:
+          type: object
+          properties:
+            USD:
+              type: number
+            INR:
+              type: number
+            EUR:
+              type: number
+          required: [USD, INR, EUR]
+      required:
+        - totalEarningsUsd
+        - savedVsTraditionalUsd
+        - completedTransactions
+        - pendingTransactions
+        - avgFeePercent
+        - traditionalFeePercent
+        - walletBalances
+
+    EarningsPoint:
+      type: object
+      properties:
+        month:
+          type: string
+        earningsUsd:
+          type: number
+        transactionCount:
+          type: integer
+      required:
+        - month
+        - earningsUsd
+        - transactionCount
+
+    IdentityStatus:
+      type: object
+      properties:
+        verified:
+          type: boolean
+        status:
+          type: string
+          enum: [unverified, pending, verified, rejected]
+        submittedAt:
+          type: string
+          format: date-time
+          nullable: true
+        verifiedAt:
+          type: string
+          format: date-time
+          nullable: true
+        documentType:
+          type: string
+          nullable: true
+      required:
+        - verified
+        - status
+
+    IdentitySubmission:
+      type: object
+      properties:
+        documentType:
+          type: string
+        documentName:
+          type: string
+      required:
+        - documentType
+        - documentName
